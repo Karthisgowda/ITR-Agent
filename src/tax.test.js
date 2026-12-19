@@ -32,3 +32,10 @@ test('rejects unsupported amounts', () => {
   assert.throws(()=>estimate(5000001));
   assert.throws(()=>estimate(NaN));
 });
+test('assessment year changes the applicable slabs', () => {
+  const inputs = { salary:1200000, other:0, deduction80c:0, deduction80d:0 };
+  assert.equal(compareTax(inputs, '2025-26').new.total, 71500);
+  assert.equal(compareTax(inputs, '2026-27').new.total, 0);
+  assert.equal(compareTax({ ...inputs, salary:775000 }, '2025-26').new.total, 0);
+  assert.throws(()=>compareTax(inputs, '2030-31'));
+});

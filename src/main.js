@@ -1,6 +1,6 @@
 import './style.css';
 import { icon } from './icons.js';
-import { compareTax, assessmentYear } from './tax.js';
+import { compareTax, assessmentYear, supportedYears } from './tax.js';
 
 const app = document.querySelector('#app');
 const money = n => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -8,10 +8,16 @@ const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 const nav = [
   ['overview','grid','Overview'], ['calculator','calc','Tax calculator'],
   ['checklist','list','Document checklist'], ['ledger','layers','Reconciliation'],
-  ['resources','book','Resources']
+  ['assistant','spark','AI preparation'], ['resources','book','Resources']
 ];
 let view = 'overview';
+let selectedYear = assessmentYear;
+try {
+  const savedYear = localStorage.getItem('harshini-year');
+  if (supportedYears.includes(savedYear)) selectedYear = savedYear;
+} catch {}
 let values = { salary: 1200000, other: 25000, deduction80c: 150000, deduction80d: 25000 };
+const yearSessions = {};
 const checklist = [
   ['Form 16', 'Salary and tax deducted by your employer'],
   ['AIS / TIS', 'Annual information and transaction summary'],
@@ -22,8 +28,12 @@ const checklist = [
   ['Broker capital gains statement', 'If you sold shares or mutual funds'],
   ['Home loan certificate', 'If you claim eligible housing deductions']
 ];
-let checked = new Set();
-try { checked = new Set(JSON.parse(localStorage.getItem('harshini-checklist') || '[]')); } catch {}
+function checklistKey(year) { return year === '2026-27' ? 'harshini-checklist' : 'harshini-checklist-' + year; }
+function loadChecklist(year) {
+  try { return new Set(JSON.parse(localStorage.getItem(checklistKey(year)) || '[]')); }
+  catch { return new Set(); }
+}
+let checked = loadChecklist(selectedYear);
 let ledger = [];
 const art = `<svg class="hero-art" viewBox="0 0 240 160" aria-hidden="true">
   <defs><linearGradient id="paper" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e0dcff"/></linearGradient></defs>
@@ -41,11 +51,22 @@ function shell() {
       <div class="brand"><div class="brand-mark">${icon('chart',25)}</div><div><strong>Harshini</strong><span>Tax Studio</span></div></div>
       <div class="nav-label">WORKSPACE</div>
       <nav aria-label="Workspace">${nav.map(([id,ic,label]) => `<button class="nav-item ${id===view?'active':''}" data-view="${id}">${icon(ic)}<span>${label}</span></button>`).join('')}</nav>
-      <div class="side-bottom"><div class="year-icon">${icon('book',19)}</div><div><strong>Assessment year</strong><span>AY ${assessmentYear}</span></div></div>
+      <div class="side-bottom"><div class="year-icon">${icon('calendar',19)}</div><div><strong>Financial year</strong><span id="financial-year"></span></div></div>
     </aside>
-    <div class="workspace"><header class="topbar"><div class="crumb">Workspace <span>/</span> <b id="crumb-current"></b></div><div class="top-tag"><i></i> AY ${assessmentYear}</div></header>
+    <div class="workspace"><header class="topbar"><div class="crumb">Workspace <span>/</span> <b id="crumb-current"></b></div>
+      <label class="year-picker">${icon('calendar',17)} <span>Assessment year</span><select id="year-select" aria-label="Assessment year">${supportedYears.map(y=>`<option value="${y}" ${y===selectedYear?'selected':''}>AY ${y}</option>`).join('')}</select></label></header>
     <main id="content"></main><footer>Harshini Tax Studio <span>·</span> Planning estimates for India</footer></div></div>`;
   app.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; render(); });
+  document.querySelector('#year-select').onchange = e => {
+    const next = e.target.value;
+    if (!supportedYears.includes(next) || next === selectedYear) return;
+    yearSessions[selectedYear] = { values, ledger };
+    selectedYear = next;
+    ({ values, ledger } = yearSessions[next] || { values: { salary:0, other:0, deduction80c:0, deduction80d:0 }, ledger:[] });
+    checked = loadChecklist(next);
+    try { localStorage.setItem('harshini-year', next); } catch {}
+    render();
+  };
   render();
 }
 function heading(kicker, title, desc) {
@@ -65,7 +86,7 @@ function updateResults() {
   const el = document.querySelector('#results');
   if (!el) return;
   try {
-    const { old, new: modern } = compareTax(values);
+    const { old, new: modern } = compareTax(values, selectedYear);
     const diff = Math.abs(old.total-modern.total);
     const winner = diff === 0 ? 'Both regimes tie' : old.total < modern.total ? 'Old regime saves' : 'New regime saves';
     const max = Math.max(old.total, modern.total, 1);
@@ -74,7 +95,7 @@ function updateResults() {
       <div class="divider"></div><h3>Tax comparison</h3><p class="result-sub">Including 4% health and education cess</p>
       ${[['New regime',modern,'new'],['Old regime',old,'old']].map(([label,r,cls]) => `<div class="bar-row"><div><b>${label}</b><strong>${money(r.total)}</strong></div><div class="track"><i class="${cls}" style="width:${r.total/max*100}%"></i></div><small>Taxable income · ${money(r.taxable)}</small></div>`).join('')}
       <button class="outline-btn" id="export-estimate">${icon('download',17)} Export estimate</button>`;
-    document.querySelector('#export-estimate').onclick = () => download('harshini-tax-estimate.txt', `Harshini Tax Studio · AY ${assessmentYear}\nGross salary: ${money(values.salary)}\nOther income: ${money(values.other)}\n80C: ${money(values.deduction80c)}\n80D: ${money(values.deduction80d)}\nNew regime: ${money(modern.total)}\nOld regime: ${money(old.total)}\n${winner}: ${money(diff)}\nEstimate for resident salaried individuals under 60 with ordinary income up to ₹50 lakh. Review before filing.\n`);
+    document.querySelector('#export-estimate').onclick = () => download('harshini-tax-estimate.txt', `Harshini Tax Studio · AY ${selectedYear}\nGross salary: ${money(values.salary)}\nOther income: ${money(values.other)}\n80C: ${money(values.deduction80c)}\n80D: ${money(values.deduction80d)}\nNew regime: ${money(modern.total)}\nOld regime: ${money(old.total)}\n${winner}: ${money(diff)}\nEstimate for resident salaried individuals under 60 with ordinary income up to ₹50 lakh. Review before filing.\n`);
   } catch (err) { el.innerHTML = `<div class="result-label">ESTIMATE UNAVAILABLE</div><p>${escapeHTML(err.message)}</p>`; }
 }
 function download(name, content) {
@@ -82,6 +103,7 @@ function download(name, content) {
   const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
 }
 function render() {
+  document.querySelector('#financial-year').textContent = 'FY ' + (selectedYear === '2026-27' ? '2025-26' : '2024-25');
   app.querySelectorAll('[data-view]').forEach(b => { b.classList.toggle('active', b.dataset.view===view); b.setAttribute('aria-current', b.dataset.view===view?'page':'false'); });
   document.querySelector('#crumb-current').textContent = nav.find(n=>n[0]===view)[2];
   const content = document.querySelector('#content');
@@ -96,6 +118,7 @@ function render() {
     updateResults();
   } else if (view === 'checklist') renderChecklist(content);
   else if (view === 'ledger') renderLedger(content);
+  else if (view === 'assistant') renderAssistant(content);
   else renderResources(content);
   window.scrollTo(0,0);
 }
@@ -108,7 +131,7 @@ function renderChecklist(content) {
     <p class="muted">Checklist progress is saved in this browser. Document contents are never requested.</p></section>`;
   content.querySelectorAll('[data-check]').forEach(el => el.onchange = () => {
     const i = Number(el.dataset.check); el.checked ? checked.add(i) : checked.delete(i);
-    try { localStorage.setItem('harshini-checklist', JSON.stringify([...checked])); } catch {}
+    try { localStorage.setItem(checklistKey(selectedYear), JSON.stringify([...checked])); } catch {}
     renderChecklist(content);
   });
 }
@@ -130,12 +153,41 @@ function renderLedger(content) {
   };
   content.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{ledger.splice(Number(b.dataset.remove),1);renderLedger(content);});
 }
+function renderAssistant(content) {
+  const topics = ['Salary', 'Bank interest', 'Investments and deductions', 'Capital gains', 'House property', 'Business or freelance income'];
+  content.innerHTML = heading('AI ASSISTANCE','AI preparation guide','Create a personalized document-gathering plan for your selected assessment year.') +
+    `<section class="card ledger-card"><div class="card-heading"><div class="small-icon">${icon('spark')}</div><div><h3>Build your preparation plan</h3><p>AY ${selectedYear} · Select the income types that apply.</p></div></div>
+    <form id="ai-form"><div class="topic-grid">${topics.map((t,i)=>`<label class="check-row"><input type="checkbox" name="topic" value="${i}"><span><b>${t}</b></span></label>`).join('')}</div>
+    <p class="note">${icon('info',16)} Generating a plan sends the selected income types and assessment year to Groq. Avoid entering personal information.</p>
+    <button class="primary-btn" id="generate-plan">${icon('spark',17)} Generate AI plan</button></form></section>
+    <section class="card ledger-card" id="ai-result" aria-live="polite" hidden></section>`;
+  const form = content.querySelector('#ai-form');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const chosen = new FormData(form).getAll('topic').map(i=>topics[Number(i)]).filter(Boolean);
+    const result = content.querySelector('#ai-result');
+    const button = content.querySelector('#generate-plan');
+    result.hidden = false;
+    if (!chosen.length) { result.textContent = 'Select at least one income type first.'; return; }
+    button.disabled = true;
+    result.textContent = 'Generating your preparation plan…';
+    try {
+      const response = await fetch('/api/assistant', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ year:selectedYear, topics:chosen }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'The AI service is unavailable.');
+      result.innerHTML = '<h2>Preparation plan</h2><div class="ai-text"></div><p class="muted">AI-generated guidance can contain mistakes. Check official guidance or consult a qualified tax professional.</p>';
+      result.querySelector('.ai-text').textContent = data.plan;
+    } catch (err) { result.textContent = err.message || 'The AI service is unavailable.'; }
+    finally { button.disabled = false; }
+  };
+}
 function renderResources(content) {
   content.innerHTML = heading('REFERENCE','Tax resources','Use official guidance to review your estimates and filing requirements.') +
     `<section class="card ledger-card resources"><h2>Official references</h2>
     <a href="https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1" target="_blank" rel="noopener">Salaried individuals · AY 2026–27 ${icon('arrow',17)}</a>
     <a href="https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/itr-2/itr-2-faqs" target="_blank" rel="noopener">ITR-2 FAQs ${icon('arrow',17)}</a>
     <a href="https://www.incometax.gov.in/iec/foportal/" target="_blank" rel="noopener">Income Tax e-Filing portal ${icon('arrow',17)}</a>
+    <a href="https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-3" target="_blank" rel="noopener">Salaried individuals · AY 2025–26 ${icon('arrow',17)}</a>
     <p class="note">${icon('info',16)} Estimates are for planning. Review your return with a qualified tax professional when needed.</p></section>`;
 }
 shell();

@@ -1,6 +1,24 @@
 import rules from './data/ay2026-27.json' with { type: 'json' };
 
 export const assessmentYear = rules.assessment_year;
+export const supportedYears = ['2026-27', '2025-26'];
+const yearRules = {
+  '2026-27': rules,
+  '2025-26': {
+    ...rules,
+    assessment_year: '2025-26',
+    financial_year: '2024-25',
+    new_regime: {
+      standard_deduction_salary: 75000,
+      slabs: [[300000,0],[700000,.05],[1000000,.10],[1200000,.15],[1500000,.20],[null,.30]],
+      rebate_87a: { income_threshold: 700000, max_rebate: 20000, marginal_relief: true }
+    }
+  }
+};
+export function getYearRules(year) {
+  if (!Object.hasOwn(yearRules, year)) throw new Error('Unsupported assessment year.');
+  return yearRules[year];
+}
 const round10 = n => Math.round(Math.floor(n) / 10) * 10;
 export function slabTax(income, slabs) {
   let tax = 0, previous = 0;
@@ -14,7 +32,8 @@ export function slabTax(income, slabs) {
 }
 
 // Resident salaried individuals below 60, ordinary slab-rate income only.
-export function compareTax({ salary, other, deduction80c, deduction80d }) {
+export function compareTax({ salary, other, deduction80c, deduction80d }, year = assessmentYear) {
+  const rules = getYearRules(year);
   const values = [salary, other, deduction80c, deduction80d];
   if (values.some(n => !Number.isFinite(n) || n < 0)) throw new Error('Enter non-negative amounts.');
   if (salary + other > 5000000) throw new Error('This estimator supports gross income up to ₹50 lakh.');
