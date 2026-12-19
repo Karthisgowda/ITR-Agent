@@ -45,3 +45,16 @@ test('future financial year is available for planning without invented tax rules
   assert.equal(hasTaxRules('2101-02'), false);
   assert.throws(()=>compareTax({salary:0,other:0,deduction80c:0,deduction80d:0}, '2101-02'), /unavailable/);
 });
+test('every financial year through 2100-01 is selectable in order', () => {
+  assert.equal(supportedYears.length, 77);
+  for (let i = 0; i < supportedYears.length; i++) {
+    const start = 2024 + i;
+    const label = `${start}-${String((start + 1) % 100).padStart(2,'0')}`;
+    assert.equal(financialYearFor(supportedYears[i]), label);
+    if (i > 1) {
+      assert.equal(hasTaxRules(supportedYears[i]), false);
+      assert.throws(()=>compareTax({salary:0,other:0,deduction80c:0,deduction80d:0}, supportedYears[i]), /unavailable/);
+    }
+  }
+  assert.equal(financialYearFor(supportedYears.at(-1)), '2100-01');
+});
