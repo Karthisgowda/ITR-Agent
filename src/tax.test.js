@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compareTax, slabTax } from './tax.js';
+
+const estimate = (salary, other=0, deduction80c=0, deduction80d=0) =>
+  compareTax({ salary, other, deduction80c, deduction80d });
+
+test('slab boundaries and progressive rates', () => {
+  assert.equal(slabTax(900000, [[400000,0],[800000,.05],[1200000,.1],[null,.3]]), 30000);
+});
+test('standard deduction and new regime rebate', () => {
+  const r = estimate(1275000);
+  assert.equal(r.new.taxable, 1200000);
+  assert.equal(r.new.total, 0);
+});
+test('new regime marginal relief above rebate threshold', () => {
+  const r = estimate(1300000);
+  assert.equal(r.new.total, 26000);
+});
+test('old regime deductions and cess', () => {
+  const r = estimate(1200000,25000,150000,25000);
+  assert.equal(r.old.taxable, 1000000);
+  assert.equal(r.old.total, 117000);
+  assert.equal(r.new.total, 0);
+});
+test('deduction caps and zero income', () => {
+  assert.equal(estimate(0).old.total, 0);
+  assert.equal(estimate(1000000,0,999999,999999).old.deductions, 175000);
+});
+test('rejects unsupported amounts', () => {
+  assert.throws(()=>estimate(-1));
+  assert.throws(()=>estimate(5000001));
+  assert.throws(()=>estimate(NaN));
+});

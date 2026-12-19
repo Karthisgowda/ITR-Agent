@@ -1,0 +1,27 @@
+{
+  "name": "harshini-tax-studio",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Karthisgowda/ITR-Agent.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Karthisgowda/ITR-Agent/issues"
+  },
+  "homepage": "https://github.com/Karthisgowda/ITR-Agent#readme",
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}
