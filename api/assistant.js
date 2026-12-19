@@ -1,4 +1,4 @@
-const years = new Set(['2025-26', '2026-27']);
+const years = new Set(['2025-26', '2026-27', '2101-02']);
 const topics = new Set(['Salary', 'Bank interest', 'Investments and deductions', 'Capital gains', 'House property', 'Business or freelance income']);
 
 export default async function handler(req, res) {
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
         temperature: 0.3,
         max_completion_tokens: 900,
         messages: [
-          { role: 'system', content: 'You help Indian taxpayers prepare documents. Give a concise, practical checklist based on the selected assessment year and income types. Explain what to verify and when to consult a chartered accountant. Do not calculate tax, invent deadlines, request identifiers, or claim to file a return. Use plain text with short bullet points.' },
+          { role: 'system', content: 'You help Indian taxpayers prepare documents. Give a concise, practical checklist based on the selected assessment year and income types. Explain what to verify and when to consult a chartered accountant. For AY 2101-02, provide only general document organization suggestions and explicitly state future tax rules are unknown. Do not calculate tax, invent deadlines, request identifiers, or claim to file a return. Use plain text with short bullet points.' },
           { role: 'user', content: 'Assessment year: ' + body.year + '. Income types: ' + [...new Set(body.topics)].join(', ') + '.' }
         ]
       }),

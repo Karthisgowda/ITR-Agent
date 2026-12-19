@@ -1,6 +1,6 @@
 import './style.css';
 import { icon } from './icons.js';
-import { compareTax, assessmentYear, supportedYears } from './tax.js';
+import { compareTax, assessmentYear, supportedYears, financialYearFor, hasTaxRules } from './tax.js';
 
 const app = document.querySelector('#app');
 const money = n => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -54,7 +54,7 @@ function shell() {
       <div class="side-bottom"><div class="year-icon">${icon('calendar',19)}</div><div><strong>Financial year</strong><span id="financial-year"></span></div></div>
     </aside>
     <div class="workspace"><header class="topbar"><div class="crumb">Workspace <span>/</span> <b id="crumb-current"></b></div>
-      <label class="year-picker">${icon('calendar',17)} <span>Assessment year</span><select id="year-select" aria-label="Assessment year">${supportedYears.map(y=>`<option value="${y}" ${y===selectedYear?'selected':''}>AY ${y}</option>`).join('')}</select></label></header>
+      <label class="year-picker">${icon('calendar',17)} <span>Financial year</span><select id="year-select" aria-label="Financial year and assessment year">${supportedYears.map(y=>`<option value="${y}" ${y===selectedYear?'selected':''}>FY ${financialYearFor(y)} · AY ${y}</option>`).join('')}</select></label></header>
     <main id="content"></main><footer>Harshini Tax Studio <span>·</span> Planning estimates for India</footer></div></div>`;
   app.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; render(); });
   document.querySelector('#year-select').onchange = e => {
@@ -76,6 +76,7 @@ function field(key, label, hint, max='') {
   return `<label class="field"><span>${label}</span><div class="input-wrap"><b>₹</b><input type="number" min="0" step="1" ${max?`max="${max}"`:''} data-field="${key}" value="${values[key]}"></div><small>${hint}</small></label>`;
 }
 function calculator() {
+  if (!hasTaxRules(selectedYear)) return `<section class="calculator-section"><div class="card form-card"><div class="card-heading"><div class="small-icon">${icon('calendar')}</div><div><h3>FY ${financialYearFor(selectedYear)} planning</h3><p>AY ${selectedYear}</p></div></div><p>Tax rules for this future year are unavailable. The calculator will be available when verified rules are added. You can still use the checklist, reconciliation and AI preparation guide.</p></div></section>`;
   return `<section class="calculator-section"><div class="section-title"><div><div class="eyebrow">PLANNING TOOL</div><h2>Regime comparison</h2></div><span class="pill">Live estimate</span></div>
     <div class="calc-grid"><div class="card form-card"><div class="card-heading"><div class="small-icon">${icon('calc')}</div><div><h3>Income details</h3><p>Enter annual amounts in rupees.</p></div></div>
     <div class="fields">${field('salary','Gross salary','Before standard deduction')}${field('other','Other income','Interest and other slab-rate income')}${field('deduction80c','Section 80C','Eligible amount, capped at ₹1,50,000',150000)}${field('deduction80d','Section 80D','Self / family premium, up to ₹25,000',25000)}</div>
@@ -103,7 +104,7 @@ function download(name, content) {
   const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
 }
 function render() {
-  document.querySelector('#financial-year').textContent = 'FY ' + (selectedYear === '2026-27' ? '2025-26' : '2024-25');
+  document.querySelector('#financial-year').textContent = 'FY ' + financialYearFor(selectedYear);
   app.querySelectorAll('[data-view]').forEach(b => { b.classList.toggle('active', b.dataset.view===view); b.setAttribute('aria-current', b.dataset.view===view?'page':'false'); });
   document.querySelector('#crumb-current').textContent = nav.find(n=>n[0]===view)[2];
   const content = document.querySelector('#content');
@@ -157,6 +158,7 @@ function renderAssistant(content) {
   const topics = ['Salary', 'Bank interest', 'Investments and deductions', 'Capital gains', 'House property', 'Business or freelance income'];
   content.innerHTML = heading('AI ASSISTANCE','AI preparation guide','Create a personalized document-gathering plan for your selected assessment year.') +
     `<section class="card ledger-card"><div class="card-heading"><div class="small-icon">${icon('spark')}</div><div><h3>Build your preparation plan</h3><p>AY ${selectedYear} · Select the income types that apply.</p></div></div>
+    ${!hasTaxRules(selectedYear) ? '<p class="note">Future-year plans are general preparation suggestions. Tax rules for this year have not been verified.</p>' : ''}
     <form id="ai-form"><div class="topic-grid">${topics.map((t,i)=>`<label class="check-row"><input type="checkbox" name="topic" value="${i}"><span><b>${t}</b></span></label>`).join('')}</div>
     <p class="note">${icon('info',16)} Generating a plan sends the selected income types and assessment year to Groq. Avoid entering personal information.</p>
     <button class="primary-btn" id="generate-plan">${icon('spark',17)} Generate AI plan</button></form></section>

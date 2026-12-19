@@ -1,7 +1,10 @@
 import rules from './data/ay2026-27.json' with { type: 'json' };
 
 export const assessmentYear = rules.assessment_year;
-export const supportedYears = ['2026-27', '2025-26'];
+export const supportedYears = ['2026-27', '2025-26', '2101-02'];
+const financialYears = { '2026-27':'2025-26', '2025-26':'2024-25', '2101-02':'2100-01' };
+export function financialYearFor(year) { return financialYears[year]; }
+export function hasTaxRules(year) { return Object.hasOwn(yearRules, year); }
 const yearRules = {
   '2026-27': rules,
   '2025-26': {
@@ -16,6 +19,7 @@ const yearRules = {
   }
 };
 export function getYearRules(year) {
+  if (year === '2101-02') throw new Error('Tax rules are unavailable for FY 2100-01.');
   if (!Object.hasOwn(yearRules, year)) throw new Error('Unsupported assessment year.');
   return yearRules[year];
 }

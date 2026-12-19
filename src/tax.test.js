@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareTax, slabTax } from './tax.js';
+import { compareTax, slabTax, financialYearFor, hasTaxRules, supportedYears } from './tax.js';
 
 const estimate = (salary, other=0, deduction80c=0, deduction80d=0) =>
   compareTax({ salary, other, deduction80c, deduction80d });
@@ -38,4 +38,10 @@ test('assessment year changes the applicable slabs', () => {
   assert.equal(compareTax(inputs, '2026-27').new.total, 0);
   assert.equal(compareTax({ ...inputs, salary:775000 }, '2025-26').new.total, 0);
   assert.throws(()=>compareTax(inputs, '2030-31'));
+});
+test('future financial year is available for planning without invented tax rules', () => {
+  assert.ok(supportedYears.includes('2101-02'));
+  assert.equal(financialYearFor('2101-02'), '2100-01');
+  assert.equal(hasTaxRules('2101-02'), false);
+  assert.throws(()=>compareTax({salary:0,other:0,deduction80c:0,deduction80d:0}, '2101-02'), /unavailable/);
 });

@@ -6,6 +6,7 @@ A responsive Indian income-tax planning workspace inspired by the supplied India
 
 - Live old/new regime comparison for resident salaried individuals under 60, with ordinary income up to ₹50 lakh.
 - Assessment-year selector for AY 2025–26 and AY 2026–27, with year-specific slabs, salary standard deductions, limited 80C and 80D inputs, section 87A rebate and marginal relief, and cess.
+- FY 2100–01 (AY 2101–02) planning mode supports checklists, reconciliation and general AI preparation suggestions. Tax estimates are unavailable until verified rules exist.
 - Document readiness checklist saved in browser local storage.
 - Manual source-to-source reconciliation with a ₹1 tolerance.
 - Downloadable estimate and links to official tax guidance.
